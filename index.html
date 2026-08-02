@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Staffing Metrics Dashboard</title>
+<style>
+  :root{
+    --bg:#eef1f7;
+    --card:#ffffff;
+    --ink:#1b2440;
+    --muted:#586084;
+    --line:#e1e6f1;
+    --soft:#eef1fa;
+
+    --brand:#4263eb;  --brand-dk:#3050d8;  --brand-soft:#dfe6fd;
+    --eff:#e8590c;    --eff-soft:#ffe6d4;  --eff-ink:#8a3308;    /* efficiency - orange */
+    --efv:#7048e8;    --efv-soft:#e8e1fc;  --efv-ink:#472a9e;    /* effectiveness - violet */
+    --imp:#0ca678;    --imp-soft:#d2f4ea;  --imp-ink:#075e45;    /* impact - emerald */
+
+    --up:#15a34a;     --up-soft:#d8f3e2;
+    --down:#dc2626;   --down-soft:#fbdede;
+    --flat:#7a8199;   --flat-soft:#eceef4;
+
+    --green:#15a34a;  --green-dk:#0e7c38;  --green-soft:#d8f3e2;
+    --amber:#d68a00;  --amber-dk:#a06600;  --amber-soft:#fbecc7; --amber-ink:#6b4400;
+    --red:#dc2626;    --red-dk:#b21c1c;    --red-soft:#fbdede;
+
+    --shadow:0 16px 38px -22px rgba(20,30,80,.32);
+    --shadow-sm:0 6px 16px -10px rgba(20,30,80,.4);
+    --radius:18px;
+    --font:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    --mono:"SFMono-Regular",Consolas,Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;color:var(--ink);font-family:var(--font);line-height:1.6;
+    background:
+      radial-gradient(640px 340px at 100% -6%, rgba(112,72,232,.11), transparent 60%),
+      radial-gradient(560px 320px at -4% 40%, rgba(232,89,12,.10), transparent 60%),
+      radial-gradient(620px 360px at 60% 112%, rgba(12,166,120,.11), transparent 62%),
+      var(--bg);
+    min-height:100vh;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.3;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+  }
+  .wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:20px 18px 80px;}
+
+  /* Banner as dashboard header */
+  header.mast{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
+    display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:18px 22px;}
+  .mast-mid{flex:1;min-width:200px;}
+  .row1{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:3px;}
+  .pa-tag{background:var(--brand);color:#fff;font-family:var(--mono);font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:5px 11px;border-radius:999px;}
+  .uni{font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:700;}
+  .mast-mid h1{margin:1px 0 3px;font-size:clamp(1.3rem,3.6vw,1.85rem);letter-spacing:-.4px;line-height:1.1;}
+  .mast-sub{font-size:.8rem;color:var(--muted);font-weight:600;}
+  .kpis{display:flex;gap:8px;flex:none;}
+  .kpi{border-radius:13px;padding:9px 12px;color:#fff;min-width:62px;text-align:center;}
+  .kpi.k1{background:linear-gradient(150deg,#f5883f,var(--eff));}
+  .kpi.k2{background:linear-gradient(150deg,#9170ef,var(--efv));}
+  .kpi.k3{background:linear-gradient(150deg,#3fc79f,var(--imp));}
+  .kpi .kl{font-family:var(--mono);font-size:.56rem;letter-spacing:.04em;text-transform:uppercase;opacity:.95;}
+  .kpi .ki{margin-top:3px;}
+
+  .stepline{margin:14px 0 2px;display:none;}
+  .steprow{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;}
+  .pip{flex:1 1 0;min-width:38px;height:32px;border-radius:9px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.72rem;font-weight:700;color:var(--muted);}
+  .pip.done{background:var(--green-soft);border-color:var(--green);color:var(--green-dk);}
+  .pip.active{background:var(--brand);border-color:var(--brand);color:#fff;}
+  .progline{display:flex;align-items:center;gap:10px;margin-top:8px;}
+  .progline .lab{font-family:var(--mono);font-size:.8rem;font-weight:700;color:var(--brand-dk);}
+  .progline .sc{margin-left:auto;font-size:.8rem;color:var(--muted);font-weight:700;}
+  .ptrack{height:8px;border-radius:8px;background:#dce1f0;overflow:hidden;flex:1;}
+  .pfill{height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--brand),var(--imp));transition:width .35s ease;}
+
+  .screen{display:none;}
+  .screen.on{display:block;animation:fade .3s ease both;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:24px;margin-top:14px;}
+  .eyebrow{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--brand-dk);margin-bottom:8px;}
+  .eyebrow .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-dk);}
+  h2.sc{font-size:clamp(1.2rem,3vw,1.5rem);margin:.1rem 0 .4rem;letter-spacing:-.3px;}
+  .lead{color:var(--muted);margin:0 0 6px;}
+  .hint{font-size:.84rem;color:var(--muted);margin:6px 0 0;}
+
+  .scenario{background:var(--soft);border:1px solid var(--line);border-left:5px solid var(--brand);border-radius:0 13px 13px 0;padding:13px 15px;margin-top:12px;font-size:.92rem;}
+  .scenario b{color:var(--brand-dk);}
+
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:.8rem;color:var(--muted);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;font-weight:600;}
+  .legend i{width:12px;height:12px;border-radius:4px;display:inline-block;}
+
+  /* Dashboard metric tiles */
+  .dash{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-top:12px;}
+  .mcard{border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:#fff;border-top:5px solid var(--eff);}
+  .mcard.efv{border-top-color:var(--efv);}
+  .mcard.imp{border-top-color:var(--imp);}
+  .mcard .ml{font-family:var(--mono);font-size:.63rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:700;}
+  .mcard .catl{font-family:var(--mono);font-size:.56rem;font-weight:800;padding:1px 6px;border-radius:5px;margin-left:6px;}
+  .mcard.eff .catl{background:var(--eff-soft);color:var(--eff-ink);}
+  .mcard.efv .catl{background:var(--efv-soft);color:var(--efv-ink);}
+  .mcard.imp .catl{background:var(--imp-soft);color:var(--imp-ink);}
+  .mcard .mv{display:flex;align-items:baseline;gap:6px;margin-top:8px;}
+  .mcard .prev{font-size:.9rem;color:var(--muted);text-decoration:line-through;}
+  .mcard .arrow{color:var(--muted);font-weight:800;}
+  .mcard .cur{font-size:1.35rem;font-weight:800;}
+  .mcard .trend{margin-top:7px;display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:.66rem;font-weight:800;padding:2px 8px;border-radius:999px;}
+  .trend.up{background:var(--up-soft);color:var(--up);}
+  .trend.down{background:var(--down-soft);color:var(--down);}
+  .trend.flat{background:var(--flat-soft);color:var(--flat);}
+
+  .btn{font:inherit;font-weight:700;cursor:pointer;border:none;border-radius:12px;padding:12px 20px;font-size:.94rem;color:#fff;background:var(--brand);box-shadow:var(--shadow-sm);transition:.15s;}
+  .btn:hover:not(:disabled){background:var(--brand-dk);transform:translateY(-1px);}
+  .btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none;}
+  .btn.imp{background:var(--imp);}.btn.imp:hover:not(:disabled){background:var(--imp-ink);}
+  .btn.ghost{background:#fff;color:var(--brand-dk);border:2px solid var(--brand);box-shadow:none;}
+  .btn.ghost:hover:not(:disabled){background:var(--brand-soft);}
+  .btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px;}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:20px;}
+  .bar .spacer{flex:1;}
+  .counter{font-family:var(--mono);font-size:.78rem;color:var(--muted);font-weight:700;}
+
+  /* classify rows */
+  .rows{display:grid;gap:11px;margin-top:14px;}
+  .qrow{border:2px solid var(--line);border-radius:13px;padding:13px 15px;background:#fff;}
+  .qrow .qt{font-weight:600;font-size:.92rem;margin-bottom:10px;}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;}
+  .chip{font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;border:2px solid var(--line);background:#fff;color:var(--ink);padding:8px 13px;border-radius:999px;transition:.15s;}
+  .chip:hover:not(:disabled){border-color:var(--brand);}
+  .chip:focus-visible{outline:3px solid var(--ink);outline-offset:2px;}
+  .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff;}
+  .chip:disabled{cursor:default;}
+  .qrow.ok{border-color:var(--green);background:var(--green-soft);}
+  .qrow.no{border-color:var(--red);background:var(--red-soft);}
+  .rfb{display:none;margin-top:9px;font-size:.82rem;font-weight:700;}
+  .qrow.ok .rfb,.qrow.no .rfb{display:block;}
+  .qrow.ok .rfb{color:var(--green-dk);}.qrow.no .rfb{color:var(--red-dk);}
+  .qrow select{font:inherit;font-size:.87rem;padding:9px 11px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;width:100%;}
+  .qrow select:focus-visible{outline:3px solid var(--ink);outline-offset:2px;}
+
+  /* multiselect + choice */
+  .optlist{display:grid;gap:9px;margin-top:14px;}
+  .opt{position:relative;}
+  .opt input{position:absolute;opacity:0;width:1px;height:1px;}
+  .opt label{display:flex;gap:11px;align-items:flex-start;cursor:pointer;border:2px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;font-weight:600;font-size:.9rem;transition:.15s;}
+  .opt label:hover{border-color:var(--brand);}
+  .opt .box{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid #bcc4e6;display:grid;place-items:center;color:#fff;background:#fff;margin-top:1px;font-size:.72rem;}
+  .opt .rb{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #bcc4e6;margin-top:1px;display:grid;place-items:center;}
+  .opt input:checked+label{border-color:var(--brand);background:var(--brand-soft);}
+  .opt input:checked+label .box{background:var(--brand);border-color:var(--brand);}
+  .opt input:checked+label .rb::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--brand);}
+  .opt input:focus-visible+label{outline:3px solid var(--ink);outline-offset:2px;}
+  .opt.good label{border-color:var(--green);background:var(--green-soft);}
+  .opt.good .box,.opt.good .rb{background:var(--green);border-color:var(--green);}
+  .opt.bad label{border-color:var(--red);background:var(--red-soft);}
+  .opt.bad .box,.opt.bad .rb{background:var(--red);border-color:var(--red);}
+  .opt.miss label{border-color:var(--green);border-style:dashed;}
+  .opt .tag{margin-left:auto;align-self:center;font-family:var(--mono);font-size:.58rem;font-weight:800;text-transform:uppercase;padding:2px 7px;border-radius:999px;white-space:nowrap;}
+  .tag.g{background:var(--green);color:#fff;}.tag.r{background:var(--red);color:#fff;}.tag.d{background:var(--green);color:#fff;opacity:.85;}
+
+  .qgroup{margin-top:16px;}
+  .qgroup .gq{font-weight:700;font-size:.95rem;margin-bottom:9px;}
+
+  .fb{display:none;margin-top:14px;padding:13px 15px;border-radius:12px;font-size:.89rem;border:1px solid transparent;}
+  .fb.show{display:block;animation:fade .22s ease both;}
+  .fb.g{background:var(--green-soft);border-color:#b4e6c8;color:var(--green-dk);}
+  .fb.y{background:var(--amber-soft);border-color:#eed7a0;color:var(--amber-ink);}
+  .fb b{color:inherit;}
+
+  /* summary */
+  .scorepanel{display:flex;gap:22px;align-items:center;flex-wrap:wrap;color:#fff;border-radius:var(--radius);padding:24px;background:linear-gradient(120deg,#3050d8,#0ca678);box-shadow:var(--shadow);}
+  .ring{--p:0;width:124px;height:124px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(#ffe08a calc(var(--p)*1%), rgba(255,255,255,.2) 0);}
+  .ring .inner{width:96px;height:96px;border-radius:50%;background:#1b2a63;display:grid;place-items:center;text-align:center;}
+  .ring .pct{font-size:1.6rem;font-weight:800;line-height:1;}
+  .ring .cap{font-family:var(--mono);font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;opacity:.9;margin-top:3px;}
+  .scoretext{flex:1 1 240px;}
+  .scoretext h3{margin:0 0 5px;font-size:1.15rem;}
+  .scoretext p{margin:0;color:#e6f0f5;font-size:.92rem;}
+
+  .perfcard{margin-top:16px;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow-sm);}
+  .perfcard .rh{background:linear-gradient(120deg,var(--brand),var(--imp));color:#fff;padding:15px 18px;}
+  .perfcard .rh .rt{font-weight:800;font-size:1.1rem;}
+  .perfcard .rb{padding:6px 18px 16px;}
+  .rrow{display:grid;grid-template-columns:170px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:.88rem;}
+  .rrow:last-child{border-bottom:none;}
+  .rrow .rk{font-family:var(--mono);font-size:.64rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;padding-top:2px;}
+
+  .sumlist{display:grid;gap:9px;margin-top:16px;}
+  .sumitem{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;display:flex;align-items:center;gap:10px;}
+  .sumitem .n{width:26px;height:26px;border-radius:8px;flex:none;display:grid;place-items:center;color:#fff;font-family:var(--mono);font-weight:700;font-size:.74rem;background:var(--brand);}
+  .sumitem b{font-size:.9rem;}
+  .sumitem .pts{margin-left:auto;font-family:var(--mono);font-size:.72rem;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--ink);}
+
+  .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+
+  @media(max-width:720px){ .dash{grid-template-columns:1fr 1fr;} .rrow{grid-template-columns:1fr;gap:3px;} }
+  @media(max-width:460px){ .dash{grid-template-columns:1fr;} .kpis{width:100%;} .kpi{flex:1;} }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
+</style>
+</head>
+<body>
+<a href="#main" class="visually-hidden">Skip to content</a>
+<div class="wrap">
+  <header class="mast">
+    <div class="mast-mid">
+      <div class="row1"><span class="pa-tag">Practice Activity</span><span class="uni">Nexford University</span></div>
+      <h1>Staffing Metrics Dashboard</h1>
+      <span class="mast-sub">HRM2200 &middot; Module 3 &middot; Staffing Metrics</span>
+    </div>
+    <div class="kpis" aria-hidden="true">
+      <div class="kpi k1"><div class="kl">Efficiency</div><div class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 13V9M12 3h0M9 3h6"/></svg></div></div>
+      <div class="kpi k2"><div class="kl">Effect.</div><div class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg></div></div>
+      <div class="kpi k3"><div class="kl">Impact</div><div class="ki"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l5-6 4 3 7-8"/><path d="M17 7h4v4"/></svg></div></div>
+    </div>
+  </header>
+
+  <div class="stepline" id="stepline">
+    <div class="steprow" id="steprow" aria-hidden="true"></div>
+    <div class="progline">
+      <span class="lab" id="progLab">Stage 1 of 7</span>
+      <div class="ptrack"><div class="pfill" id="progFill"></div></div>
+      <span class="sc" id="progScore">0 pts</span>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- INTRO -->
+    <section class="screen on" id="scr-intro" aria-labelledby="ih" tabindex="-1">
+      <div class="card">
+        <div class="eyebrow"><span class="ic" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 4-5"/></svg></span> The assignment</div>
+        <h2 class="sc" id="ih">Analyze CedarWorks staffing data</h2>
+        <p class="lead">CedarWorks Furniture has run several hiring campaigns since introducing structured interview preparation and evidence-based candidate assessment. The HR team wants to know whether the new process is delivering better results.</p>
+        <div class="scenario">You will read the staffing data as three kinds of measures: <b>efficiency</b> (how well time and resources are used), <b>effectiveness</b> (whether the process finds suitable candidates), and <b>impact</b> (longer-term organizational value). Across seven stages you will classify metrics, read the dashboard, compare periods, and choose evidence-based actions.</div>
+        <div class="legend" aria-hidden="true">
+          <span><i style="background:var(--eff)"></i>Efficiency</span>
+          <span><i style="background:var(--efv)"></i>Effectiveness</span>
+          <span><i style="background:var(--imp)"></i>Impact</span>
+        </div>
+        <p class="hint">You can move on after one attempt at each stage. Use Back and Next to review your work. Choices are recorded either way, and the strongest answer is shown.</p>
+        <div class="bar"><button class="btn imp" id="begin">Open the dashboard &rarr;</button></div>
+      </div>
+    </section>
+
+    <!-- STAGE -->
+    <section class="screen" id="scr-stage" aria-labelledby="stgH" tabindex="-1">
+      <div class="card">
+        <div class="eyebrow"><span class="ic" id="stgIc" aria-hidden="true"></span> <span id="stgEyebrow">Stage 1 of 7</span></div>
+        <h2 class="sc" id="stgH"></h2>
+        <p class="lead" id="stgPrompt"></p>
+        <div id="stgExtra"></div>
+        <div id="stgBody"></div>
+        <div class="fb" id="stgFb" role="status"></div>
+        <div class="bar">
+          <button class="btn ghost" id="stgBack">&larr; Back</button>
+          <span class="counter" id="stgCounter"></span>
+          <span class="spacer"></span>
+          <button class="btn" id="stgSubmit" disabled>Check answers</button>
+          <button class="btn imp" id="stgNext" disabled>Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section class="screen" id="scr-summary" aria-labelledby="smH" tabindex="-1">
+      <div class="card">
+        <div class="eyebrow"><span class="ic" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></span> Metrics results</div>
+        <h2 class="sc" id="smH">Your staffing metrics analysis</h2>
+        <div class="scorepanel" style="margin-top:12px;">
+          <div class="ring" id="ring" role="img" aria-label="Score"><div class="inner"><div class="pct" id="pct">0%</div><div class="cap" id="lvlcap">Score</div></div></div>
+          <div class="scoretext"><h3 id="scHead">Analysis complete</h3><p id="scMsg"></p></div>
+        </div>
+        <div class="perfcard" id="perfCard"></div>
+        <div class="sumlist" id="sumList"></div>
+        <div class="bar"><button class="btn ghost" id="restart">&#8635; Restart Activity</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  function scrollTop(){ try{ if(typeof window.scrollTo==="function") window.scrollTo({top:0,behavior:"smooth"}); }catch(e){} }
+  function bring(el){ try{ if(el&&typeof el.scrollIntoView==="function") el.scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+  var IC = {
+    s1:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    s2:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><rect x="7" y="11" width="3" height="6"/><rect x="13" y="7" width="3" height="10"/></svg>',
+    s3:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M12 3v9h9"/></svg>',
+    s4:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 3 8-9"/><path d="M14 5h7v7"/></svg>',
+    s5:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-3 8 8"/><path d="M21 15v6h-6"/></svg>',
+    s6:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h6M4 12h6M4 17h6"/><path d="M14 7l3 3 3-3M14 17l3-3 3 3"/></svg>',
+    s7:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M4 5h16v14H4z"/></svg>'
+  };
+
+  var CATS = {eff:"Efficiency", efv:"Effectiveness", imp:"Impact"};
+
+  var cedarMain = [
+    {label:"Time-to-Fill", prev:35, cur:27, unit:" days", cat:"eff", lowerBetter:true},
+    {label:"Quality of Hire", prev:78, cur:91, unit:"%", cat:"efv", lowerBetter:false},
+    {label:"Candidate Satisfaction", prev:82, cur:94, unit:"%", cat:"efv", lowerBetter:false},
+    {label:"First-Year Retention", prev:84, cur:92, unit:"%", cat:"imp", lowerBetter:false}
+  ];
+  var scenA = [
+    {label:"Time-to-Fill", prev:34, cur:22, unit:" days", cat:"eff", lowerBetter:true},
+    {label:"Quality of Hire", prev:86, cur:73, unit:"%", cat:"efv", lowerBetter:false},
+    {label:"Candidate Satisfaction", prev:88, cur:90, unit:"%", cat:"efv", lowerBetter:false},
+    {label:"First-Year Retention", prev:87, cur:71, unit:"%", cat:"imp", lowerBetter:false}
+  ];
+  var scenB = [
+    {label:"Time-to-Fill", prev:25, cur:31, unit:" days", cat:"eff", lowerBetter:true},
+    {label:"Quality of Hire", prev:79, cur:92, unit:"%", cat:"efv", lowerBetter:false},
+    {label:"Candidate Satisfaction", prev:85, cur:93, unit:"%", cat:"efv", lowerBetter:false},
+    {label:"First-Year Retention", prev:81, cur:91, unit:"%", cat:"imp", lowerBetter:false}
+  ];
+  var finalData = [
+    {label:"Time-to-Fill", prev:33, cur:26, unit:" days", cat:"eff", lowerBetter:true},
+    {label:"Candidate Satisfaction", prev:81, cur:93, unit:"%", cat:"efv", lowerBetter:false},
+    {label:"Quality of Hire", prev:80, cur:89, unit:"%", cat:"efv", lowerBetter:false},
+    {label:"First-Year Retention", prev:83, cur:83, unit:"%", cat:"imp", lowerBetter:false}
+  ];
+
+  function renderDash(container, data){
+    var wrap=document.createElement("div"); wrap.className="dash";
+    data.forEach(function(m){
+      var improved, trendCls, arrow;
+      if(m.cur===m.prev){ improved="Unchanged"; trendCls="flat"; arrow="="; }
+      else {
+        var better = m.lowerBetter ? (m.cur<m.prev) : (m.cur>m.prev);
+        improved = better ? "Improved" : "Declined";
+        trendCls = better ? "up" : "down";
+        arrow = (m.cur>m.prev) ? "&#9650;" : "&#9660;";
+      }
+      var delta = m.cur - m.prev;
+      var deltaTxt = (delta>0?"+":"")+delta+(m.unit==="%"?" pts":m.unit);
+      var el=document.createElement("div"); el.className="mcard "+m.cat;
+      el.innerHTML =
+        '<div class="ml">'+m.label+'<span class="catl">'+CATS[m.cat]+'</span></div>' +
+        '<div class="mv"><span class="prev">'+m.prev+m.unit+'</span><span class="arrow">&rarr;</span><span class="cur">'+m.cur+m.unit+'</span></div>' +
+        '<div class="trend '+trendCls+'"><span aria-hidden="true">'+arrow+'</span>'+improved+' ('+deltaTxt+')</div>';
+      wrap.appendChild(el);
+    });
+    container.appendChild(wrap);
+  }
+
+  /* ---------- stages ---------- */
+  var stages = [
+    { id:"classify", type:"classify", control:"buttons", icon:IC.s1, title:"Stage 1: Classify the metrics",
+      prompt:"Classify each staffing metric as efficiency, effectiveness, or impact.",
+      cats:[{key:"eff",label:"Efficiency"},{key:"efv",label:"Effectiveness"},{key:"imp",label:"Impact"}],
+      items:[
+        {t:"Time-to-fill", correct:"eff"},
+        {t:"Quality of hire", correct:"efv"},
+        {t:"Candidate satisfaction", correct:"efv"},
+        {t:"First-year retention", correct:"imp"}
+      ],
+      max:4, sumTitle:"Metric classification",
+      fb:"Efficiency measures how well staffing time and resources are used (time-to-fill). Effectiveness measures whether the process finds suitable candidates (quality of hire and candidate satisfaction). Impact measures longer-term value (first-year retention)."
+    },
+    { id:"support", type:"multiselect", icon:IC.s2, title:"Stage 2: Compare CedarWorks results",
+      prompt:"Review the dashboard, then select every statement that the data supports.",
+      dash:cedarMain,
+      options:[
+        {t:"The staffing process became more efficient.", correct:true},
+        {t:"Candidate satisfaction improved.", correct:true},
+        {t:"Quality of hire declined.", correct:false},
+        {t:"First-year retention improved.", correct:true},
+        {t:"The current process produced stronger results across all four measures.", correct:true}
+      ],
+      max:5, sumTitle:"Supported statements",
+      fb:"Time-to-fill fell from 35 to 27 days, satisfaction rose to 94%, quality rose to 91%, and retention rose to 92%. Every measure improved, so quality of hire did not decline."
+    },
+    { id:"value", type:"choicegroups", icon:IC.s3, title:"Stage 3: Determine staffing value",
+      prompt:"Choose the strongest overall conclusion from the CedarWorks data.",
+      dash:cedarMain,
+      groups:[
+        {q:"Overall conclusion", options:[
+          {t:"The process only improved hiring speed."},
+          {t:"The process improved efficiency, effectiveness, and impact.", correct:true},
+          {t:"The organization should stop tracking metrics because all results improved."},
+          {t:"Candidate satisfaction proves every selected employee will perform well."}
+        ]}
+      ],
+      max:1, sumTitle:"Staffing value",
+      fb:"Time-to-fill shows efficiency, quality of hire and candidate satisfaction show effectiveness, and first-year retention shows impact. The current process improved all three."
+    },
+    { id:"scenA", type:"choicegroups", icon:IC.s4, title:"Stage 4: Interpret Scenario A",
+      prompt:"Read Scenario A, then choose the best interpretation and improvement action.",
+      dash:scenA,
+      groups:[
+        {q:"Best interpretation", options:[
+          {t:"The staffing process is fully successful because time-to-fill decreased."},
+          {t:"Faster hiring may be weakening assessment quality and long-term retention.", correct:true},
+          {t:"Candidate satisfaction is the only result that matters."},
+          {t:"Lower retention proves interview scheduling is the only problem."}
+        ]},
+        {q:"Best improvement action", options:[
+          {t:"Reduce interview time further."},
+          {t:"Review interview questions, evaluation criteria, and role alignment.", correct:true},
+          {t:"Stop measuring first-year retention."},
+          {t:"Select candidates based on speed of availability."}
+        ]}
+      ],
+      max:2, sumTitle:"Scenario A",
+      fb:"Time-to-fill dropped, but quality of hire fell from 86% to 73% and retention from 87% to 71%. Faster hiring may be weakening assessment quality and role alignment, so review interview questions, evaluation criteria, and role alignment rather than cutting more time."
+    },
+    { id:"scenB", type:"choicegroups", icon:IC.s5, title:"Stage 5: Interpret Scenario B",
+      prompt:"Read Scenario B, then choose the best interpretation and improvement action.",
+      dash:scenB,
+      groups:[
+        {q:"Best interpretation", options:[
+          {t:"The longer time-to-fill means the process got worse."},
+          {t:"Additional assessment time may be contributing to stronger hiring quality and retention.", correct:true},
+          {t:"Time-to-fill is the only metric that matters."},
+          {t:"The organization should cut assessment steps to speed up hiring."}
+        ]},
+        {q:"Best improvement action", options:[
+          {t:"Remove the extra assessment steps to hire faster."},
+          {t:"Preserve the assessment practices that improved quality while reviewing the process for unnecessary delays.", correct:true},
+          {t:"Ignore the longer time-to-fill entirely."},
+          {t:"Stop tracking quality of hire."}
+        ]}
+      ],
+      max:2, sumTitle:"Scenario B",
+      fb:"Time-to-fill rose slightly, but quality, satisfaction, and retention all improved. The added assessment time appears to add value, so preserve those practices while checking for avoidable delays."
+    },
+    { id:"match", type:"classify", control:"select", icon:IC.s6, title:"Stage 6: Match metric patterns to actions",
+      prompt:"Match each metric pattern with the most appropriate HR action.",
+      cats:[
+        {key:"a1", label:"Review job alignment and candidate assessment before prioritizing speed."},
+        {key:"a2", label:"Strengthen competency-based questions, scoring guides, and interviewer calibration."},
+        {key:"a3", label:"Standardize successful practices and continue monitoring results."},
+        {key:"a4", label:"Identify delays in scheduling, approvals, or interview coordination."}
+      ],
+      items:[
+        {t:"Lower time-to-fill and lower retention", correct:"a1"},
+        {t:"Higher satisfaction and lower quality of hire", correct:"a2"},
+        {t:"Higher quality of hire and higher retention", correct:"a3"},
+        {t:"Longer time-to-fill with no improvement in other metrics", correct:"a4"}
+      ],
+      max:4, sumTitle:"Pattern to action",
+      fb:"Actions should follow the evidence. Speed that hurts retention calls for better job alignment and assessment. Weak quality with high satisfaction calls for stronger competency questions and calibration. Strong results should be standardized. Unexplained delays call for a look at scheduling and approvals."
+    },
+    { id:"final", type:"choicegroups", icon:IC.s7, title:"Stage 7: Make a final recommendation",
+      prompt:"Review the new CedarWorks summary, then choose the strongest conclusion, the metric to investigate, and the next action.",
+      dash:finalData,
+      groups:[
+        {q:"Strongest conclusion", options:[
+          {t:"All measures improved, so no further review is needed."},
+          {t:"Efficiency and effectiveness improved, but long-term impact has not yet improved.", correct:true},
+          {t:"The process failed because retention did not rise."},
+          {t:"Time-to-fill is the only metric worth tracking."}
+        ]},
+        {q:"Metric requiring further investigation", options:[
+          {t:"Time-to-fill"},
+          {t:"Quality of hire"},
+          {t:"Candidate satisfaction"},
+          {t:"First-year retention", correct:true}
+        ]},
+        {q:"Most appropriate next action", options:[
+          {t:"Change the interview process again immediately."},
+          {t:"Investigate why retention remained unchanged before making further changes to the interview process.", correct:true},
+          {t:"Stop measuring retention."},
+          {t:"Reduce time-to-fill further to fix retention."}
+        ]}
+      ],
+      max:3, sumTitle:"Final recommendation",
+      fb:"Efficiency and effectiveness improved, but first-year retention stayed at 83%, so long-term impact has not yet improved. Investigate why retention is unchanged before changing the interview process again."
+    }
+  ];
+  var TOTAL_MAX = stages.reduce(function(a,s){return a+s.max;},0);
+
+  /* state */
+  var idx=0;
+  var answers={};
+  function recomputeScore(){ var t=0; Object.keys(answers).forEach(function(k){ t+=(answers[k].earned||0); }); return t; }
+  function catLabel(cats,key){ var c=cats.filter(function(x){return x.key===key;})[0]; return c?c.label:"(none)"; }
+
+  function renderStepper(){
+    var row=document.getElementById("steprow"); row.innerHTML="";
+    for(var i=0;i<stages.length;i++){
+      var d=document.createElement("div");
+      var done=answers[stages[i].id]&&answers[stages[i].id].submitted;
+      d.className="pip"+(i===idx?" active":(done?" done":""));
+      d.textContent=(done&&i!==idx?"✓":(i+1));
+      row.appendChild(d);
+    }
+    document.getElementById("progLab").textContent="Stage "+(idx+1)+" of "+stages.length;
+    document.getElementById("progScore").textContent=recomputeScore()+" pts";
+    document.getElementById("progFill").style.width=Math.round((idx/stages.length)*100)+"%";
+  }
+  function showScreen(id){
+    document.querySelectorAll(".screen").forEach(function(s){s.classList.remove("on");});
+    var el=document.getElementById(id); el.classList.add("on"); el.focus(); scrollTop();
+  }
+  function mkTag(parent,cls,txt){ var s=document.createElement("span"); s.className="tag "+cls; s.textContent=txt; parent.appendChild(s); }
+
+  var currentHandle=null;
+
+  function renderStage(i){
+    var st=stages[i];
+    document.getElementById("stepline").style.display="";
+    renderStepper();
+    document.getElementById("stgIc").innerHTML=st.icon;
+    document.getElementById("stgEyebrow").textContent="Stage "+(i+1)+" of "+stages.length;
+    document.getElementById("stgH").textContent=st.title;
+    document.getElementById("stgPrompt").textContent=st.prompt;
+    var extra=document.getElementById("stgExtra"); extra.innerHTML="";
+    var body=document.getElementById("stgBody"); body.innerHTML="";
+    var fb=document.getElementById("stgFb"); fb.className="fb"; fb.innerHTML="";
+    var submit=document.getElementById("stgSubmit"); submit.style.display=""; submit.disabled=true;
+    var next=document.getElementById("stgNext"); next.disabled=true;
+    next.textContent=(i<stages.length-1)?"Next →":"See results →";
+    var counter=document.getElementById("stgCounter"); counter.textContent="";
+
+    if(st.dash) renderDash(extra, st.dash);
+
+    var stored=answers[st.id];
+    var reviewing=!!(stored&&stored.submitted);
+
+    currentHandle=buildStage(st, body, counter, function(complete){ if(!reviewing) submit.disabled=!complete; });
+
+    if(reviewing){
+      currentHandle.restore(stored.picks);
+      currentHandle.mark(stored.picks);
+      currentHandle.lock();
+      submit.style.display="none"; next.disabled=false;
+      showFb(st, stored.earned);
+    }
+
+    submit.onclick=function(){
+      if(reviewing) return;
+      if(!currentHandle.complete()) return;
+      var picks=currentHandle.current();
+      var earned=currentHandle.mark(picks);
+      currentHandle.lock();
+      answers[st.id]={submitted:true, picks:picks, earned:earned};
+      reviewing=true;
+      submit.style.display="none"; next.disabled=false;
+      renderStepper(); showFb(st, earned); bring(next);
+    };
+    document.getElementById("stgBack").onclick=function(){
+      if(i>0){ idx=i-1; renderStage(idx); showScreen("scr-stage"); }
+      else { document.getElementById("stepline").style.display="none"; showScreen("scr-intro"); }
+    };
+    document.getElementById("stgNext").onclick=function(){
+      if(i<stages.length-1){ idx=i+1; renderStage(idx); showScreen("scr-stage"); }
+      else { renderSummary(); showScreen("scr-summary"); }
+    };
+  }
+
+  function showFb(st, earned){
+    var fb=document.getElementById("stgFb");
+    var full=(earned===st.max);
+    fb.className="fb show "+(full?"g":"y");
+    fb.innerHTML="<b>Recorded "+earned+" of "+st.max+" points. </b>"+st.fb;
+  }
+
+  /* ---------- builders ---------- */
+  function buildStage(st, body, counter, onChange){
+    if(st.type==="classify") return buildClassify(st, body, counter, onChange);
+    if(st.type==="multiselect") return buildMulti(st, body, counter, onChange);
+    if(st.type==="choicegroups") return buildGroups(st, body, counter, onChange);
+  }
+
+  function buildClassify(st, body, counter, onChange){
+    var useSelect=(st.control==="select");
+    var rows=document.createElement("div"); rows.className="rows";
+    st.items.forEach(function(it, ii){
+      var row=document.createElement("div"); row.className="qrow"; row.setAttribute("data-i",ii);
+      var inner='<div class="qt">'+it.t+'</div>';
+      if(useSelect){
+        inner+='<label class="visually-hidden" for="sel_'+st.id+'_'+ii+'">Action for '+esc(it.t)+'</label>'+
+          '<select id="sel_'+st.id+'_'+ii+'" data-i="'+ii+'"><option value="">Choose an action...</option>'+
+          st.cats.map(function(c){return '<option value="'+c.key+'">'+c.label+'</option>';}).join("")+'</select>';
+      } else {
+        inner+='<div class="chips" role="group" aria-label="'+esc(it.t)+'">'+
+          st.cats.map(function(c){return '<button type="button" class="chip" data-i="'+ii+'" data-key="'+c.key+'" aria-pressed="false">'+c.label+'</button>';}).join("")+'</div>';
+      }
+      inner+='<div class="rfb"></div>';
+      row.innerHTML=inner; rows.appendChild(row);
+    });
+    body.appendChild(rows);
+    var state={};
+    function refresh(){ var n=Object.keys(state).length; counter.textContent=n+" of "+st.items.length+" set"; onChange(n===st.items.length); }
+    if(useSelect){
+      rows.querySelectorAll("select").forEach(function(sel){ sel.addEventListener("change", function(){ var ii=sel.getAttribute("data-i"); if(sel.value){state[ii]=sel.value;}else{delete state[ii];} refresh(); }); });
+    } else {
+      rows.querySelectorAll(".chip").forEach(function(b){ b.addEventListener("click", function(){ var ii=b.getAttribute("data-i"); state[ii]=b.getAttribute("data-key"); var row=rows.querySelector('.qrow[data-i="'+ii+'"]'); row.querySelectorAll(".chip").forEach(function(x){x.setAttribute("aria-pressed","false");}); b.setAttribute("aria-pressed","true"); refresh(); }); });
+    }
+    refresh();
+    return {
+      complete:function(){ return Object.keys(state).length===st.items.length; },
+      current:function(){ var c={}; Object.keys(state).forEach(function(k){c[k]=state[k];}); return c; },
+      restore:function(picks){ state={}; Object.keys(picks).forEach(function(k){ state[k]=picks[k]; var row=rows.querySelector('.qrow[data-i="'+k+'"]'); if(!row) return; if(useSelect){ row.querySelector("select").value=picks[k]; } else { var b=row.querySelector('.chip[data-key="'+picks[k]+'"]'); if(b) b.setAttribute("aria-pressed","true"); } }); },
+      lock:function(){ rows.querySelectorAll(".chip").forEach(function(x){x.disabled=true;}); rows.querySelectorAll("select").forEach(function(x){x.disabled=true;}); },
+      mark:function(picks){
+        var earned=0;
+        st.items.forEach(function(it, ii){
+          var row=rows.querySelector('.qrow[data-i="'+ii+'"]');
+          var right=(picks[ii]===it.correct);
+          if(right) earned++;
+          row.classList.remove("ok","no"); row.classList.add(right?"ok":"no");
+          row.querySelector(".rfb").textContent=(right?"Correct: ":"Best match: ")+catLabel(st.cats, it.correct);
+        });
+        return earned;
+      }
+    };
+  }
+
+  function buildMulti(st, body, counter, onChange){
+    var list=document.createElement("div"); list.className="optlist";
+    st.options.forEach(function(o, oi){
+      var w=document.createElement("div"); w.className="opt";
+      var id="m_"+st.id+"_"+oi;
+      w.innerHTML='<input type="checkbox" id="'+id+'" data-i="'+oi+'"><label for="'+id+'"><span class="box" aria-hidden="true">&#10003;</span><span>'+o.t+'</span></label>';
+      list.appendChild(w);
+    });
+    body.appendChild(list);
+    var inputs=list.querySelectorAll("input");
+    function refresh(){ var n=list.querySelectorAll("input:checked").length; counter.textContent=n+" selected"; onChange(n>=1); }
+    inputs.forEach(function(i){ i.addEventListener("change", refresh); });
+    refresh();
+    return {
+      complete:function(){ return list.querySelectorAll("input:checked").length>=1; },
+      current:function(){ var a=[]; inputs.forEach(function(x,i){ if(x.checked) a.push(i); }); return a; },
+      restore:function(picks){ (picks||[]).forEach(function(i){ if(inputs[i]) inputs[i].checked=true; }); },
+      lock:function(){ inputs.forEach(function(x){x.disabled=true;}); },
+      mark:function(picks){
+        var earned=0;
+        st.options.forEach(function(o, oi){
+          var w=inputs[oi].closest(".opt");
+          var checked=(picks||[]).indexOf(oi)>-1;
+          if(o.correct){
+            if(checked){ w.classList.add("good"); mkTag(w.querySelector("label"),"g","Supported"); earned++; }
+            else { w.classList.add("miss"); mkTag(w.querySelector("label"),"d","Supported"); }
+          } else {
+            if(checked){ w.classList.add("bad"); mkTag(w.querySelector("label"),"r","Not supported"); }
+            else { earned++; }
+          }
+        });
+        return earned;
+      }
+    };
+  }
+
+  function buildGroups(st, body, counter, onChange){
+    st.groups.forEach(function(g, gi){
+      var gr=document.createElement("div"); gr.className="qgroup";
+      var opts='<div class="optlist">'+g.options.map(function(o, oi){
+        var id="g_"+st.id+"_"+gi+"_"+oi;
+        return '<div class="opt"><input type="radio" name="'+st.id+"_"+gi+'" id="'+id+'" data-g="'+gi+'" data-i="'+oi+'"><label for="'+id+'"><span class="rb" aria-hidden="true"></span><span>'+o.t+'</span></label></div>';
+      }).join("")+'</div>';
+      gr.innerHTML='<div class="gq">'+(gi+1)+'. '+g.q+'</div>'+opts;
+      body.appendChild(gr);
+    });
+    var groupsEls=body.querySelectorAll(".qgroup");
+    function refresh(){
+      var done=0;
+      st.groups.forEach(function(g, gi){ if(body.querySelector('input[name="'+st.id+"_"+gi+'"]:checked')) done++; });
+      counter.textContent=done+" of "+st.groups.length+" answered";
+      onChange(done===st.groups.length);
+    }
+    body.querySelectorAll("input").forEach(function(i){ i.addEventListener("change", refresh); });
+    refresh();
+    return {
+      complete:function(){ var ok=true; st.groups.forEach(function(g, gi){ if(!body.querySelector('input[name="'+st.id+"_"+gi+'"]:checked')) ok=false; }); return ok; },
+      current:function(){ var a=[]; st.groups.forEach(function(g, gi){ var c=body.querySelector('input[name="'+st.id+"_"+gi+'"]:checked'); a.push(c?parseInt(c.getAttribute("data-i"),10):null); }); return a; },
+      restore:function(picks){ (picks||[]).forEach(function(pi, gi){ if(pi!=null){ var inp=body.querySelector('input[name="'+st.id+"_"+gi+'"][data-i="'+pi+'"]'); if(inp) inp.checked=true; } }); },
+      lock:function(){ body.querySelectorAll("input").forEach(function(x){x.disabled=true;}); },
+      mark:function(picks){
+        var earned=0;
+        st.groups.forEach(function(g, gi){
+          var pick=(picks||[])[gi];
+          g.options.forEach(function(o, oi){
+            var inp=body.querySelector('input[name="'+st.id+"_"+gi+'"][data-i="'+oi+'"]');
+            var w=inp.closest(".opt");
+            if(o.correct){ w.classList.add("good"); mkTag(w.querySelector("label"),"g","Best"); }
+            else if(oi===pick){ w.classList.add("bad"); mkTag(w.querySelector("label"),"r","Your pick"); }
+          });
+          if(g.options[pick] && g.options[pick].correct) earned++;
+        });
+        return earned;
+      }
+    };
+  }
+
+  /* ---------- summary ---------- */
+  function renderSummary(){
+    idx=stages.length; renderStepper();
+    document.getElementById("progLab").textContent="Analysis complete";
+    document.getElementById("progFill").style.width="100%";
+    var score=recomputeScore();
+    var pct=Math.round((score/TOTAL_MAX)*100);
+    document.getElementById("pct").textContent=pct+"%";
+    document.getElementById("ring").style.setProperty("--p", pct);
+    document.getElementById("ring").setAttribute("aria-label","Score "+score+" of "+TOTAL_MAX);
+    document.getElementById("lvlcap").textContent=score+" / "+TOTAL_MAX;
+
+    var level, tip;
+    if(pct>=85){ level="Strong Metric Judgment"; tip="You read efficiency, effectiveness, and impact together and chose evidence-based actions rather than reacting to a single number."; }
+    else if(pct>=60){ level="Developing Metric Judgment"; tip="Good use of the dashboard. Revisit the stages where points were missed, and keep interpreting the metrics together instead of one at a time."; }
+    else { level="Metrics Review Needed"; tip="Revisit the three measures. Efficiency is about time and resources, effectiveness is about finding suitable candidates, and impact is about longer-term retention and performance. Read them together."; }
+    document.getElementById("scHead").textContent="Score: "+score+" of "+TOTAL_MAX+" ("+pct+"%) - "+level;
+    document.getElementById("scMsg").textContent=tip;
+
+    var card=document.getElementById("perfCard");
+    card.innerHTML =
+      '<div class="rh"><div class="rt">Staffing Performance Summary (CedarWorks current process)</div></div>' +
+      '<div class="rb">' +
+        '<div class="rrow"><span class="rk">Efficiency finding</span><span>Time-to-fill fell from 35 to 27 days, a more efficient process.</span></div>' +
+        '<div class="rrow"><span class="rk">Effectiveness finding</span><span>Quality of hire rose from 78% to 91% and candidate satisfaction from 82% to 94%.</span></div>' +
+        '<div class="rrow"><span class="rk">Impact finding</span><span>First-year retention rose from 84% to 92%, showing stronger long-term value.</span></div>' +
+        '<div class="rrow"><span class="rk">Overall determination</span><span>The current staffing process improved efficiency, effectiveness, and impact.</span></div>' +
+        '<div class="rrow"><span class="rk">Recommended HR action</span><span>Standardize the successful practices and continue monitoring, while making sure speed does not reduce hiring quality.</span></div>' +
+      '</div>';
+
+    var list=document.getElementById("sumList"); list.innerHTML="";
+    stages.forEach(function(st, i){
+      var a=answers[st.id];
+      var pts=(a?a.earned:0)+" / "+st.max;
+      var item=document.createElement("div"); item.className="sumitem";
+      item.innerHTML='<span class="n">'+(i+1)+'</span><b>'+st.sumTitle+'</b><span class="pts">'+pts+'</span>';
+      list.appendChild(item);
+    });
+  }
+
+  /* ---------- wiring ---------- */
+  document.getElementById("begin").addEventListener("click", function(){ idx=0; answers={}; renderStage(0); showScreen("scr-stage"); });
+  document.getElementById("restart").addEventListener("click", function(){
+    idx=0; answers={}; document.getElementById("stepline").style.display="none"; showScreen("scr-intro");
+  });
+})();
+</script>
+</body>
+</html>
